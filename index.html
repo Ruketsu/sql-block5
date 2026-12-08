@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Блок 5 — объяснение заданий (AdventureWorks 2014)</title>
+<style>
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #e3e7ee; --accent: #2f5bd3;
+    --bg-code: #f5f7fb; --warn-bg: #fff6e5; --warn-line: #f0b44c; --tip-bg: #eef7f0; --tip-line: #4caf6e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    color: var(--ink); line-height: 1.55; font-size: 15px;
+    max-width: 860px; margin: 0 auto; padding: 32px 22px 60px;
+  }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .subtitle { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 20px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 17px; margin: 28px 0 8px; color: var(--accent); }
+  p { margin: 8px 0; }
+  ul { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 13px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 12.5px; line-height: 1.45;
+    background: var(--bg-code); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; white-space: pre; margin: 10px 0;
+  }
+  .task { border: 1px solid var(--line); border-radius: 10px; padding: 6px 18px 12px; margin: 18px 0; break-inside: auto; }
+  .task h3 { margin-top: 14px; }
+  .cond { color: var(--muted); font-style: italic; }
+  .label { font-weight: 600; margin-top: 12px; }
+  .note { border-left: 4px solid var(--warn-line); background: var(--warn-bg); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; }
+  .tip { border-left: 4px solid var(--tip-line); background: var(--tip-bg); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-code); }
+  .tags { margin: 4px 0 6px; }
+  .tag { display: inline-block; font-size: 12px; background: #e8eefc; color: var(--accent); border-radius: 10px; padding: 1px 9px; margin: 2px 4px 2px 0; }
+  @page { size: A4; margin: 16mm 15mm; }
+  @media print {
+    body { padding: 0; max-width: none; font-size: 12.5px; }
+    pre { white-space: pre-wrap; font-size: 11px; }
+    h2 { break-after: avoid; }
+    h3, .label { break-after: avoid; }
+    pre, .note, .tip, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Блок 5. Практические упражнения</h1>
+<p class="subtitle">Многотабличные запросы в базе AdventureWorks 2014 (Microsoft SQL Server): объяснение заданий</p>
+
+<h2>О чём эта тетрадь</h2>
+<p>Тетрадь учит писать запросы к нескольким таблицам сразу. Задания идут от простых к сложным:</p>
+<ul>
+  <li><b>Задания 1–8 (средняя сложность):</b> соединения таблиц (<code>INNER</code>, <code>LEFT</code>, <code>FULL OUTER JOIN</code>), агрегатные функции (<code>COUNT</code>, <code>AVG</code>, <code>SUM</code>), группировка (<code>GROUP BY</code>), фильтрация групп (<code>HAVING</code>), сортировка.</li>
+  <li><b>Задания 9–11 (повышенная сложность):</b> вложенные запросы, обобщённые табличные выражения (CTE, <code>WITH</code>), оконные функции (<code>ROW_NUMBER</code>) и склейка строк (<code>STRING_AGG</code>).</li>
+</ul>
+<p>Каждый запрос нужно проверить в SQL Server Management Studio и записать в лист опроса.</p>
+
+<h2>Устройство базы AdventureWorks</h2>
+<p>AdventureWorks — учебная база Microsoft про вымышленного производителя велосипедов. Таблицы разложены по схемам:</p>
+<table>
+  <tr><th>Схема</th><th>Что хранит</th><th>Таблицы из тетради</th></tr>
+  <tr><td><code>Sales</code></td><td>Продажи</td><td>SalesOrderHeader (заказы), SalesOrderDetail (строки заказов), Customer, SalesTerritory</td></tr>
+  <tr><td><code>Production</code></td><td>Товары</td><td>Product, ProductCategory, ProductSubcategory, ProductReview, ProductListPriceHistory</td></tr>
+  <tr><td><code>Person</code></td><td>Люди и адреса</td><td>Person, Address, AddressType, BusinessEntityAddress</td></tr>
+  <tr><td><code>HumanResources</code></td><td>Персонал</td><td>Department, EmployeeDepartmentHistory, EmployeePayHistory</td></tr>
+  <tr><td><code>Purchasing</code></td><td>Закупки</td><td>Vendor, ProductVendor</td></tr>
+</table>
+<p><b>Основные связи, которые встречаются в заданиях:</b></p>
+<ul>
+  <li><code>Customer.PersonID → Person.BusinessEntityID</code>: так находится имя клиента. У клиентов-магазинов <code>PersonID</code> пустой.</li>
+  <li><code>SalesOrderHeader.CustomerID → Customer.CustomerID</code>: заказ принадлежит клиенту.</li>
+  <li><code>ProductCategory → ProductSubcategory → Product</code>: иерархия «категория → подкатегория → товар».</li>
+  <li><code>BusinessEntityAddress</code> связывает человека или организацию с адресом и типом адреса (Home, Billing, Shipping и т. д.).</li>
+</ul>
+
+<h2>Основные понятия</h2>
+<table>
+  <tr><th>Конструкция</th><th>Что делает</th></tr>
+  <tr><td><code>INNER JOIN</code></td><td>Возвращает только строки, у которых нашлась пара в обеих таблицах.</td></tr>
+  <tr><td><code>LEFT JOIN</code></td><td>Возвращает все строки левой таблицы. Если пары справа нет, в правых столбцах будет <code>NULL</code>.</td></tr>
+  <tr><td><code>FULL OUTER JOIN</code></td><td>Возвращает все строки обеих таблиц. Где пары нет, подставляется <code>NULL</code>.</td></tr>
+  <tr><td><code>GROUP BY</code></td><td>Объединяет строки в группы, чтобы считать агрегаты по каждой группе.</td></tr>
+  <tr><td><code>WHERE</code> и <code>HAVING</code></td><td><code>WHERE</code> отбирает строки <i>до</i> группировки. <code>HAVING</code> отбирает готовые группы и может использовать агрегаты.</td></tr>
+  <tr><td><code>COUNT / AVG / SUM</code></td><td>Количество, среднее, сумма. <code>COUNT(DISTINCT x)</code> считает только уникальные значения.</td></tr>
+  <tr><td>Подзапрос</td><td><code>SELECT</code> внутри другого запроса. Скалярный подзапрос возвращает одно значение.</td></tr>
+  <tr><td>CTE (<code>WITH</code>)</td><td>Именованный промежуточный результат. Разбивает сложный запрос на понятные шаги.</td></tr>
+  <tr><td><code>ROW_NUMBER() OVER (...)</code></td><td>Оконная функция: нумерует строки внутри групп (<code>PARTITION BY</code>) в заданном порядке.</td></tr>
+  <tr><td><code>STRING_AGG</code></td><td>Склеивает значения группы в одну строку через разделитель. Доступна с SQL Server 2017.</td></tr>
+  <tr><td><code>COALESCE</code></td><td>Возвращает первое значение, которое не <code>NULL</code>. Здесь используется, чтобы заменить <code>NULL</code> на 0.</td></tr>
+</table>
+
+<h2>Задания средней сложности</h2>
+
+<div class="task">
+<h3>Задание 1. Заказы по территориям продаж</h3>
+<p class="cond">Вывести название территории, количество заказов и среднюю сумму заказа. Использовать COUNT() и AVG().</p>
+<div class="tags"><span class="tag">INNER JOIN</span><span class="tag">GROUP BY</span><span class="tag">COUNT</span><span class="tag">AVG</span></div>
+<pre>SELECT st.Name AS TerritoryName,
+       COUNT(soh.SalesOrderID) AS OrderCount,
+       AVG(soh.TotalDue) AS AverageOrderAmount
+FROM Sales.SalesTerritory st
+INNER JOIN Sales.SalesOrderHeader soh ON st.TerritoryID = soh.TerritoryID
+GROUP BY st.Name
+ORDER BY AverageOrderAmount DESC;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Каждый заказ соединяется со своей территорией по <code>TerritoryID</code>.</li>
+  <li><code>GROUP BY st.Name</code> собирает заказы одной территории в группу.</li>
+  <li><code>COUNT</code> считает заказы в группе, <code>AVG(TotalDue)</code> — средний чек. <code>TotalDue</code> — итоговая сумма с налогом и доставкой.</li>
+  <li>Сортировка по убыванию ставит первыми территории с самым большим средним чеком.</li>
+</ul>
+<p>Это пример решения, который дан в самой тетради.</p>
+</div>
+
+<div class="task">
+<h3>Задание 2. Товары, поставщики и цены</h3>
+<p class="cond">Вывести название продукта, название поставщика и стандартную цену. Отсортировать по поставщику.</p>
+<div class="tags"><span class="tag">INNER JOIN ×2</span><span class="tag">ORDER BY</span></div>
+<pre>SELECT p.Name AS ProductName,
+       v.Name AS VendorName,
+       pv.StandardPrice
+FROM Production.Product p
+INNER JOIN Purchasing.ProductVendor pv ON p.ProductID = pv.ProductID
+INNER JOIN Purchasing.Vendor v ON pv.BusinessEntityID = v.BusinessEntityID
+ORDER BY v.Name;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li><code>ProductVendor</code> — связующая таблица для связи «многие-ко-многим»: один товар можно купить у нескольких поставщиков, а один поставщик поставляет много товаров.</li>
+  <li>Закупочная цена <code>StandardPrice</code> хранится именно в этой таблице, потому что у каждого поставщика своя цена на товар.</li>
+  <li>Поставщик определяется по <code>BusinessEntityID</code>. Это общий идентификатор для всех «субъектов» в базе: людей, поставщиков и магазинов.</li>
+</ul>
+</div>
+
+<div class="task">
+<h3>Задание 3. Домашние адреса клиентов</h3>
+<p class="cond">Вывести имена клиентов, их адреса и типы адресов. Оставить только домашние адреса (Home).</p>
+<div class="tags"><span class="tag">цепочка из 5 таблиц</span><span class="tag">WHERE</span></div>
+<pre>SELECT p.FirstName, p.LastName,
+       a.AddressLine1, a.City,
+       at.Name AS AddressType
+FROM Sales.Customer c
+INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
+INNER JOIN Person.BusinessEntityAddress bea ON p.BusinessEntityID = bea.BusinessEntityID
+INNER JOIN Person.Address a ON bea.AddressID = a.AddressID
+INNER JOIN Person.AddressType at ON bea.AddressTypeID = at.AddressTypeID
+WHERE at.Name = N'Home';</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Путь по таблицам: клиент → человек (имя) → связь с адресом → адрес → тип адреса.</li>
+  <li>Адреса связаны с людьми через промежуточную таблицу <code>BusinessEntityAddress</code>, потому что у одного человека может быть несколько адресов разных типов.</li>
+  <li><code>WHERE at.Name = N'Home'</code> оставляет только домашние адреса. Префикс <code>N</code> означает строку в Unicode (тип <code>nvarchar</code>).</li>
+</ul>
+<div class="tip">В условии сказано «полные имена». Имя и фамилию можно выводить отдельными столбцами или склеить: <code>p.FirstName + ' ' + p.LastName AS FullName</code>.</div>
+</div>
+
+<div class="task">
+<h3>Задание 4. Сотрудники и средняя ставка по отделам</h3>
+<p class="cond">Вывести название отдела, количество сотрудников и среднюю зарплату. Учитывать только текущих сотрудников (EndDate IS NULL).</p>
+<div class="tags"><span class="tag">COUNT DISTINCT</span><span class="tag">AVG</span><span class="tag">IS NULL</span></div>
+<pre>SELECT d.Name AS DepartmentName,
+       COUNT(DISTINCT edh.BusinessEntityID) AS EmployeeCount,
+       AVG(eph.Rate) AS AverageRate
+FROM HumanResources.Department d
+INNER JOIN HumanResources.EmployeeDepartmentHistory edh ON d.DepartmentID = edh.DepartmentID
+INNER JOIN HumanResources.EmployeePayHistory eph ON edh.BusinessEntityID = eph.BusinessEntityID
+WHERE edh.EndDate IS NULL
+GROUP BY d.Name
+ORDER BY d.Name;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li><code>EmployeeDepartmentHistory</code> хранит, в каких отделах работал сотрудник. <code>EndDate IS NULL</code> значит, что он работает в отделе сейчас.</li>
+  <li>С <code>NULL</code> нельзя сравнивать через <code>= NULL</code>, нужно писать <code>IS NULL</code>.</li>
+  <li>В <code>EmployeePayHistory</code> у сотрудника может быть несколько строк (повышения ставки). После соединения один человек может дать несколько строк, поэтому сотрудников считают через <code>COUNT(DISTINCT ...)</code>.</li>
+  <li><code>Rate</code> — почасовая ставка, в базе она играет роль зарплаты.</li>
+</ul>
+<div class="note"><b>Возможный вопрос:</b> <code>AVG(eph.Rate)</code> усредняет всю историю ставок, а не только текущие. Точнее брать последнюю ставку каждого сотрудника, например так:
+<pre>SELECT d.Name AS DepartmentName,
+       COUNT(*) AS EmployeeCount,
+       AVG(cur.Rate) AS AverageRate
+FROM HumanResources.Department d
+JOIN HumanResources.EmployeeDepartmentHistory edh
+     ON d.DepartmentID = edh.DepartmentID AND edh.EndDate IS NULL
+CROSS APPLY (SELECT TOP 1 eph.Rate
+             FROM HumanResources.EmployeePayHistory eph
+             WHERE eph.BusinessEntityID = edh.BusinessEntityID
+             ORDER BY eph.RateChangeDate DESC) cur
+GROUP BY d.Name
+ORDER BY d.Name;</pre></div>
+</div>
+
+<div class="task">
+<h3>Задание 5. Средний рейтинг товаров</h3>
+<p class="cond">Вывести название продукта, средний рейтинг и количество отзывов. Показать только продукты с рейтингом выше 3.</p>
+<div class="tags"><span class="tag">GROUP BY</span><span class="tag">HAVING</span></div>
+<pre>SELECT p.Name AS ProductName,
+       AVG(pr.Rating) AS AverageRating,
+       COUNT(pr.ProductReviewID) AS ReviewCount
+FROM Production.Product p
+INNER JOIN Production.ProductReview pr ON p.ProductID = pr.ProductID
+GROUP BY p.Name
+HAVING AVG(pr.Rating) > 3
+ORDER BY AverageRating DESC;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Отзывы группируются по товару, для каждого считаются средняя оценка и число отзывов.</li>
+  <li>Условие на среднее стоит в <code>HAVING</code>. В <code>WHERE</code> агрегатные функции использовать нельзя, потому что <code>WHERE</code> выполняется до группировки.</li>
+  <li>Порядок выполнения запроса: <code>FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</code>.</li>
+</ul>
+<div class="note"><b>Возможный вопрос:</b> <code>Rating</code> — целое число, поэтому <code>AVG</code> тоже возвращает целое и отбрасывает дробную часть. Чтобы получить точное среднее: <code>AVG(CAST(pr.Rating AS DECIMAL(4,2)))</code> или <code>AVG(pr.Rating * 1.0)</code>.</div>
+</div>
+
+<div class="task">
+<h3>Задание 6. История изменения цен</h3>
+<p class="cond">С помощью FULL OUTER JOIN показать полную историю цен: ProductID, Name, текущий ListPrice, исторический ListPrice и даты.</p>
+<div class="tags"><span class="tag">FULL OUTER JOIN</span><span class="tag">NULL</span></div>
+<pre>SELECT p.ProductID, p.Name,
+       p.ListPrice AS CurrentListPrice,
+       h.ListPrice AS HistoricalListPrice,
+       h.StartDate, h.EndDate
+FROM Production.Product p
+FULL OUTER JOIN Production.ProductListPriceHistory h ON p.ProductID = h.ProductID
+ORDER BY p.ProductID, h.StartDate;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li><code>FULL OUTER JOIN</code> берёт все строки из обеих таблиц. У товаров без истории цен в столбцах <code>h.*</code> будет <code>NULL</code>.</li>
+  <li>Текущая цена берётся из <code>Product</code>, а прошлые цены с периодами действия — из <code>ProductListPriceHistory</code>.</li>
+  <li>Если в записи истории <code>EndDate = NULL</code>, эта цена действует сейчас.</li>
+  <li>Сортировка по товару, а внутри товара — по дате, поэтому история читается хронологически.</li>
+</ul>
+<div class="note"><b>Возможный вопрос:</b> каждая запись истории ссылается на существующий товар (внешний ключ). Поэтому здесь <code>FULL OUTER JOIN</code> даёт тот же результат, что <code>LEFT JOIN</code>. Разница видна, только если в правой таблице есть строки без пары.</div>
+</div>
+
+<div class="task">
+<h3>Задание 7. Клиенты и их заказы</h3>
+<p class="cond">Вывести имя клиента, номер заказа и дату заказа. Отсортировать по дате по убыванию.</p>
+<div class="tags"><span class="tag">INNER JOIN</span><span class="tag">конкатенация</span><span class="tag">ORDER BY DESC</span></div>
+<pre>SELECT p.FirstName + ' ' + p.LastName AS CustomerName,
+       soh.SalesOrderID,
+       soh.OrderDate
+FROM Sales.Customer c
+INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
+INNER JOIN Sales.SalesOrderHeader soh ON c.CustomerID = soh.CustomerID
+ORDER BY soh.OrderDate DESC;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Имя склеивается оператором <code>+</code>. Если одна из частей <code>NULL</code>, весь результат будет <code>NULL</code>. Безопаснее функция <code>CONCAT(...)</code>.</li>
+  <li><code>DESC</code> ставит первыми самые новые заказы.</li>
+  <li>Клиенты-магазины не попадут в результат: у них нет <code>PersonID</code>, и <code>INNER JOIN</code> с <code>Person</code> их отсекает.</li>
+</ul>
+</div>
+
+<div class="task">
+<h3>Задание 8. Продажи по категориям товаров</h3>
+<p class="cond">Вывести название категории и общую стоимость заказов по ней. Использовать GROUP BY и сортировку по убыванию.</p>
+<div class="tags"><span class="tag">LEFT JOIN ×3</span><span class="tag">SUM</span><span class="tag">COALESCE</span></div>
+<pre>SELECT pc.Name AS CategoryName,
+       COALESCE(SUM(sod.LineTotal), 0) AS TotalSales
+FROM Production.ProductCategory pc
+LEFT JOIN Production.ProductSubcategory ps ON pc.ProductCategoryID = ps.ProductCategoryID
+LEFT JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+LEFT JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
+GROUP BY pc.Name
+ORDER BY TotalSales DESC;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Цепочка: категория → подкатегория → товар → строки заказов.</li>
+  <li><code>LEFT JOIN</code> нужен, чтобы в отчёт попали и категории без продаж. Для них <code>SUM</code> вернёт <code>NULL</code>, а <code>COALESCE</code> заменит его на 0.</li>
+  <li><code>LineTotal</code> — вычисляемый столбец: цена × количество с учётом скидки.</li>
+  <li>В базе 4 категории: Bikes, Components, Clothing, Accessories. Bikes ожидаемо на первом месте.</li>
+</ul>
+</div>
+
+<h2>Задания повышенной сложности</h2>
+
+<div class="task">
+<h3>Задание 9. Клиенты с заказами выше среднего</h3>
+<p class="cond">Вывести имена клиентов, у которых есть заказы на сумму выше средней. Среднее считается вложенным запросом.</p>
+<div class="tags"><span class="tag">скалярный подзапрос</span><span class="tag">DISTINCT</span></div>
+<pre>SELECT DISTINCT p.FirstName + ' ' + p.LastName AS CustomerName
+FROM Sales.Customer c
+INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
+INNER JOIN Sales.SalesOrderHeader soh ON c.CustomerID = soh.CustomerID
+WHERE soh.TotalDue > (SELECT AVG(TotalDue)
+                      FROM Sales.SalesOrderHeader);</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Подзапрос в скобках выполняется один раз и возвращает одно число: среднюю сумму по всем заказам. Такой подзапрос называется <b>скалярным</b>.</li>
+  <li>Основной запрос сравнивает с этим числом каждый заказ и оставляет только более крупные.</li>
+  <li>У одного клиента может быть несколько таких заказов, поэтому <code>DISTINCT</code> убирает повторы имён.</li>
+  <li>Подзапрос не зависит от внешнего запроса, то есть он <b>некоррелированный</b>.</li>
+</ul>
+<div class="tip">Нюанс: <code>DISTINCT</code> по имени объединит двух разных клиентов с одинаковым именем. Если это важно, можно добавить в вывод <code>c.CustomerID</code>.</div>
+</div>
+
+<div class="task">
+<h3>Задание 10. Самый продаваемый товар в каждой категории</h3>
+<p class="cond">Для каждой категории найти товар с максимальным количеством проданных единиц. Вывести категорию, товар и количество.</p>
+<div class="tags"><span class="tag">CTE (WITH)</span><span class="tag">ROW_NUMBER</span><span class="tag">PARTITION BY</span></div>
+<pre>WITH ProductSales AS (
+    SELECT pc.Name AS CategoryName,
+           p.Name AS ProductName,
+           SUM(sod.OrderQty) AS TotalQty
+    FROM Production.ProductCategory pc
+    INNER JOIN Production.ProductSubcategory ps ON pc.ProductCategoryID = ps.ProductCategoryID
+    INNER JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+    INNER JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
+    GROUP BY pc.Name, p.Name
+),
+Ranked AS (
+    SELECT CategoryName, ProductName, TotalQty,
+           ROW_NUMBER() OVER (PARTITION BY CategoryName
+                              ORDER BY TotalQty DESC) AS rn
+    FROM ProductSales
+)
+SELECT CategoryName, ProductName, TotalQty
+FROM Ranked
+WHERE rn = 1;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li><b>Шаг 1 (<code>ProductSales</code>):</b> считает, сколько единиц каждого товара продано, с указанием категории.</li>
+  <li><b>Шаг 2 (<code>Ranked</code>):</b> <code>ROW_NUMBER()</code> нумерует товары внутри каждой категории (<code>PARTITION BY CategoryName</code>) от самого продаваемого к наименее продаваемому.</li>
+  <li><b>Шаг 3:</b> <code>WHERE rn = 1</code> оставляет лидера каждой категории.</li>
+  <li>Фильтровать по <code>rn</code> на том же уровне, где он вычисляется, нельзя: оконные функции считаются после <code>WHERE</code>. Поэтому нужен отдельный шаг, CTE.</li>
+</ul>
+<div class="note"><b>Возможный вопрос:</b> условие просит вложенные запросы и <code>TOP ... DESC</code>, а в решении CTE. Вот альтернатива с подзапросом и <code>TOP 1</code>:
+<pre>SELECT pc.Name AS CategoryName, t.ProductName, t.TotalQty
+FROM Production.ProductCategory pc
+CROSS APPLY (
+    SELECT TOP 1 p.Name AS ProductName, SUM(sod.OrderQty) AS TotalQty
+    FROM Production.ProductSubcategory ps
+    JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+    JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
+    WHERE ps.ProductCategoryID = pc.ProductCategoryID
+    GROUP BY p.Name
+    ORDER BY SUM(sod.OrderQty) DESC
+) t;</pre>
+Здесь подзапрос коррелированный: он выполняется для каждой категории отдельно (условие <code>WHERE ps.ProductCategoryID = pc.ProductCategoryID</code>).<br><br>
+Ещё один нюанс: если у двух товаров одинаковое количество продаж, <code>ROW_NUMBER</code> оставит только один. <code>RANK()</code> вернул бы оба.</div>
+</div>
+
+<div class="task">
+<h3>Задание 11. Клиенты с одинаковыми адресами</h3>
+<p class="cond">Найти клиентов с одинаковыми адресами. Вывести имена, общий адрес и количество клиентов. Использовать GROUP BY, HAVING и STRING_AGG.</p>
+<div class="tags"><span class="tag">STRING_AGG</span><span class="tag">HAVING</span><span class="tag">COUNT DISTINCT</span></div>
+<pre>SELECT a.AddressLine1 + ', ' + a.City AS FullAddress,
+       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ') AS Customers,
+       COUNT(DISTINCT c.CustomerID) AS CustomerCount
+FROM Sales.Customer c
+INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
+INNER JOIN Person.BusinessEntityAddress bea ON p.BusinessEntityID = bea.BusinessEntityID
+INNER JOIN Person.Address a ON bea.AddressID = a.AddressID
+GROUP BY a.AddressLine1, a.City
+HAVING COUNT(DISTINCT c.CustomerID) > 1
+ORDER BY CustomerCount DESC;</pre>
+<p class="label">Как это работает</p>
+<ul>
+  <li>Клиенты группируются по адресу (улица + город).</li>
+  <li><code>HAVING COUNT(...) &gt; 1</code> оставляет адреса, по которым живёт больше одного клиента.</li>
+  <li><code>STRING_AGG</code> склеивает имена клиентов группы в одну строку через запятую. Функция есть только в SQL Server 2017 и новее. На более старых версиях использовали <code>FOR XML PATH</code>.</li>
+</ul>
+<div class="note"><b>Возможный вопрос:</b> условие просит «множественные вложенные SELECT», а в решении их нет. Вариант с подзапросом: сначала найти повторяющиеся адреса, потом присоединить к ним клиентов.
+<pre>SELECT dup.FullAddress,
+       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ') AS Customers,
+       dup.CustomerCount
+FROM (SELECT a.AddressLine1, a.City,
+             a.AddressLine1 + ', ' + a.City AS FullAddress,
+             COUNT(DISTINCT c.CustomerID) AS CustomerCount
+      FROM Sales.Customer c
+      JOIN Person.BusinessEntityAddress bea ON c.PersonID = bea.BusinessEntityID
+      JOIN Person.Address a ON bea.AddressID = a.AddressID
+      GROUP BY a.AddressLine1, a.City
+      HAVING COUNT(DISTINCT c.CustomerID) &gt; 1) dup
+JOIN Person.Address a2 ON a2.AddressLine1 = dup.AddressLine1 AND a2.City = dup.City
+JOIN Person.BusinessEntityAddress bea2 ON a2.AddressID = bea2.AddressID
+JOIN Person.Person p ON bea2.BusinessEntityID = p.BusinessEntityID
+JOIN Sales.Customer c2 ON c2.PersonID = p.BusinessEntityID
+GROUP BY dup.FullAddress, dup.CustomerCount
+ORDER BY dup.CustomerCount DESC;</pre></div>
+</div>
+
+<h2>Коротко для рассказа</h2>
+<ul>
+  <li>Тетрадь посвящена многотабличным запросам в SQL Server на учебной базе AdventureWorks 2014.</li>
+  <li>В первой части (1–8) отрабатываются разные виды <code>JOIN</code>, агрегаты, <code>GROUP BY</code> и <code>HAVING</code>. Например: статистика по территориям, рейтинги товаров, продажи по категориям, история цен.</li>
+  <li>Во второй части (9–11) используются вложенные запросы, CTE, оконная функция <code>ROW_NUMBER</code> и <code>STRING_AGG</code>. Например: клиенты с заказами выше среднего, лидеры продаж в категориях, поиск клиентов с одинаковыми адресами.</li>
+  <li>Главные идеи: правильно выбрать тип соединения, понимать разницу между <code>WHERE</code> и <code>HAVING</code>, учитывать <code>NULL</code> и не допускать «размножения» строк при соединении (отсюда <code>COUNT(DISTINCT)</code>).</li>
+</ul>
+
+</body>
+</html>
