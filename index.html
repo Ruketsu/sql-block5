@@ -40,6 +40,7 @@
   .concepts th.sec { background: #e8eefc; color: var(--accent); }
   .concepts td:first-child { white-space: nowrap; }
   .concepts td:last-child { width: 32%; font-size: 13px; }
+  pre .c { color: #6b7385; }
   .tags { margin: 4px 0 6px; }
   .tag { display: inline-block; font-size: 12px; background: #e8eefc; color: var(--accent); border-radius: 10px; padding: 1px 9px; margin: 2px 4px 2px 0; }
   @page { size: A4; margin: 16mm 15mm; }
@@ -137,15 +138,25 @@
 <h3>Задание 1. Заказы по территориям продаж</h3>
 <p class="cond">Вывести название территории, количество заказов и среднюю сумму заказа. Использовать COUNT() и AVG().</p>
 <div class="tags"><span class="tag">INNER JOIN</span><span class="tag">GROUP BY</span><span class="tag">COUNT</span><span class="tag">AVG</span></div>
-<pre>-- Задание 1: заказы по территориям
-SELECT st.Name AS TerritoryName,                -- название территории
-       COUNT(soh.SalesOrderID) AS OrderCount,   -- сколько заказов на территории
-       AVG(soh.TotalDue) AS AverageOrderAmount  -- средняя сумма заказа (с налогом и доставкой)
-FROM Sales.SalesTerritory st                    -- берём территории, псевдоним st
--- присоединяем заказы: у каждого заказа есть TerritoryID
-INNER JOIN Sales.SalesOrderHeader soh ON st.TerritoryID = soh.TerritoryID
-GROUP BY st.Name                                -- одна группа = одна территория
-ORDER BY AverageOrderAmount DESC;               -- сначала территории с самым большим средним чеком</pre>
+<pre><span class="c">-- Задание 1. Заказы по территориям продаж.</span>
+<span class="c">-- Результат: одна строка на территорию — сколько там заказов и какой средний чек.</span>
+
+SELECT st.Name                 AS TerritoryName,       <span class="c">-- название территории</span>
+       COUNT(soh.SalesOrderID) AS OrderCount,          <span class="c">-- число заказов в группе</span>
+       AVG(soh.TotalDue)       AS AverageOrderAmount   <span class="c">-- средний чек (с налогом и доставкой)</span>
+FROM Sales.SalesTerritory st                           <span class="c">-- справочник территорий (псевдоним st)</span>
+
+<span class="c">-- Каждый заказ хранит TerritoryID своей территории; по нему и соединяем.</span>
+<span class="c">-- INNER JOIN: территории без заказов в результат не попадут.</span>
+INNER JOIN Sales.SalesOrderHeader soh
+        ON st.TerritoryID = soh.TerritoryID
+
+<span class="c">-- Все заказы одной территории сворачиваются в одну строку,</span>
+<span class="c">-- COUNT и AVG считаются отдельно для каждой такой группы.</span>
+GROUP BY st.Name
+
+<span class="c">-- Псевдоним из SELECT здесь доступен: ORDER BY выполняется последним.</span>
+ORDER BY AverageOrderAmount DESC;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Каждый заказ соединяется со своей территорией по <code>TerritoryID</code>.</li>
@@ -160,16 +171,25 @@ ORDER BY AverageOrderAmount DESC;               -- сначала террито
 <h3>Задание 2. Товары, поставщики и цены</h3>
 <p class="cond">Вывести название продукта, название поставщика и стандартную цену. Отсортировать по поставщику.</p>
 <div class="tags"><span class="tag">INNER JOIN ×2</span><span class="tag">ORDER BY</span></div>
-<pre>-- Задание 2: товары, поставщики и закупочные цены
-SELECT p.Name AS ProductName,                   -- название товара
-       v.Name AS VendorName,                    -- название поставщика
-       pv.StandardPrice                         -- цена, по которой этот поставщик продаёт товар
-FROM Production.Product p                       -- товары, псевдоним p
--- связующая таблица «товар ↔ поставщик» (многие-ко-многим)
-INNER JOIN Purchasing.ProductVendor pv ON p.ProductID = pv.ProductID
--- по BusinessEntityID находим самого поставщика и его название
-INNER JOIN Purchasing.Vendor v ON pv.BusinessEntityID = v.BusinessEntityID
-ORDER BY v.Name;                                -- сортировка по поставщику (А→Я)</pre>
+<pre><span class="c">-- Задание 2. Товары, их поставщики и закупочные цены.</span>
+<span class="c">-- Результат: одна строка на пару «товар — поставщик».</span>
+
+SELECT p.Name  AS ProductName,     <span class="c">-- название товара</span>
+       v.Name  AS VendorName,      <span class="c">-- название поставщика</span>
+       pv.StandardPrice            <span class="c">-- закупочная цена у этого поставщика</span>
+FROM Production.Product p
+
+<span class="c">-- ProductVendor — связующая таблица «многие-ко-многим»: один товар бывает у нескольких</span>
+<span class="c">-- поставщиков, и у каждого своя цена. Поэтому цена хранится здесь, а не в Product.</span>
+INNER JOIN Purchasing.ProductVendor pv
+        ON p.ProductID = pv.ProductID
+
+<span class="c">-- Название поставщика лежит в Vendor. Связь идёт через BusinessEntityID —</span>
+<span class="c">-- общий идентификатор для людей, магазинов и поставщиков.</span>
+INNER JOIN Purchasing.Vendor v
+        ON pv.BusinessEntityID = v.BusinessEntityID
+
+ORDER BY v.Name;                   <span class="c">-- товары одного поставщика идут подряд</span></pre>
 <p class="label">Как это работает</p>
 <ul>
   <li><code>ProductVendor</code> — связующая таблица для связи «многие-ко-многим»: один товар можно купить у нескольких поставщиков, а один поставщик поставляет много товаров.</li>
@@ -182,20 +202,34 @@ ORDER BY v.Name;                                -- сортировка по п�
 <h3>Задание 3. Домашние адреса клиентов</h3>
 <p class="cond">Вывести имена клиентов, их адреса и типы адресов. Оставить только домашние адреса (Home).</p>
 <div class="tags"><span class="tag">цепочка из 5 таблиц</span><span class="tag">WHERE</span></div>
-<pre>-- Задание 3: домашние адреса клиентов
-SELECT p.FirstName, p.LastName,                 -- имя и фамилия клиента
-       a.AddressLine1, a.City,                  -- улица/дом и город
-       at.Name AS AddressType                   -- тип адреса (Home, Billing...)
-FROM Sales.Customer c                           -- клиенты, псевдоним c
--- клиент → человек: отсюда берём имя (магазины без PersonID отсекаются)
-INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
--- человек → его адреса (у одного человека их может быть несколько)
-INNER JOIN Person.BusinessEntityAddress bea ON p.BusinessEntityID = bea.BusinessEntityID
--- связь → сам адрес (улица, город)
-INNER JOIN Person.Address a ON bea.AddressID = a.AddressID
--- связь → название типа адреса
-INNER JOIN Person.AddressType at ON bea.AddressTypeID = at.AddressTypeID
-WHERE at.Name = N'Home';                        -- только домашние; N'' — Unicode-строка</pre>
+<pre><span class="c">-- Задание 3. Домашние адреса клиентов.</span>
+<span class="c">-- Путь по таблицам: Customer → Person → BusinessEntityAddress → Address (+ AddressType).</span>
+
+SELECT p.FirstName, p.LastName,    <span class="c">-- имя и фамилия</span>
+       a.AddressLine1, a.City,     <span class="c">-- улица/дом и город</span>
+       at.Name AS AddressType      <span class="c">-- тип адреса (здесь всегда Home)</span>
+FROM Sales.Customer c
+
+<span class="c">-- Имя клиента хранится в Person. У клиентов-магазинов PersonID = NULL,</span>
+<span class="c">-- поэтому INNER JOIN оставляет только клиентов-людей.</span>
+INNER JOIN Person.Person p
+        ON c.PersonID = p.BusinessEntityID
+
+<span class="c">-- У человека может быть несколько адресов разных типов,</span>
+<span class="c">-- поэтому связь «человек — адрес — тип» вынесена в отдельную таблицу.</span>
+INNER JOIN Person.BusinessEntityAddress bea
+        ON p.BusinessEntityID = bea.BusinessEntityID
+
+<span class="c">-- Сам адрес: улица, город, индекс.</span>
+INNER JOIN Person.Address a
+        ON bea.AddressID = a.AddressID
+
+<span class="c">-- Справочник типов адресов, чтобы фильтровать по названию, а не по числовому коду.</span>
+INNER JOIN Person.AddressType at
+        ON bea.AddressTypeID = at.AddressTypeID
+
+<span class="c">-- Оставляем только домашние адреса. N'...' — строка в Unicode (nvarchar).</span>
+WHERE at.Name = N'Home';</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Путь по таблицам: клиент → человек (имя) → связь с адресом → адрес → тип адреса.</li>
@@ -209,18 +243,29 @@ WHERE at.Name = N'Home';                        -- только домашние
 <h3>Задание 4. Сотрудники и средняя ставка по отделам</h3>
 <p class="cond">Вывести название отдела, количество сотрудников и среднюю зарплату. Учитывать только текущих сотрудников (EndDate IS NULL).</p>
 <div class="tags"><span class="tag">COUNT DISTINCT</span><span class="tag">AVG</span><span class="tag">IS NULL</span></div>
-<pre>-- Задание 4: сотрудники и средняя ставка по отделам
-SELECT d.Name AS DepartmentName,                       -- название отдела
-       COUNT(DISTINCT edh.BusinessEntityID) AS EmployeeCount,  -- число разных сотрудников
-       AVG(eph.Rate) AS AverageRate                    -- средняя почасовая ставка
-FROM HumanResources.Department d                       -- отделы, псевдоним d
--- история работы в отделах: кто и когда работал в каком отделе
-INNER JOIN HumanResources.EmployeeDepartmentHistory edh ON d.DepartmentID = edh.DepartmentID
--- история ставок сотрудника (может быть несколько строк на человека)
-INNER JOIN HumanResources.EmployeePayHistory eph ON edh.BusinessEntityID = eph.BusinessEntityID
-WHERE edh.EndDate IS NULL                              -- только те, кто работает в отделе сейчас
-GROUP BY d.Name                                        -- одна группа = один отдел
-ORDER BY d.Name;                                       -- по алфавиту</pre>
+<pre><span class="c">-- Задание 4. Число сотрудников и средняя ставка по отделам (только текущие сотрудники).</span>
+
+SELECT d.Name                                AS DepartmentName,
+       <span class="c">-- После соединения с историей ставок один сотрудник может дать несколько строк,</span>
+       <span class="c">-- поэтому считаем уникальные ID, а не строки.</span>
+       COUNT(DISTINCT edh.BusinessEntityID)  AS EmployeeCount,
+       AVG(eph.Rate)                         AS AverageRate    <span class="c">-- средняя почасовая ставка</span>
+FROM HumanResources.Department d
+
+<span class="c">-- История переводов: в каком отделе и в какой период работал сотрудник.</span>
+INNER JOIN HumanResources.EmployeeDepartmentHistory edh
+        ON d.DepartmentID = edh.DepartmentID
+
+<span class="c">-- История ставок: при каждом повышении добавляется новая строка.</span>
+INNER JOIN HumanResources.EmployeePayHistory eph
+        ON edh.BusinessEntityID = eph.BusinessEntityID
+
+<span class="c">-- EndDate не заполнен — сотрудник работает в этом отделе сейчас.</span>
+<span class="c">-- С NULL сравнивают только через IS NULL: «= NULL» никогда не даёт истину.</span>
+WHERE edh.EndDate IS NULL
+
+GROUP BY d.Name
+ORDER BY d.Name;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li><code>EmployeeDepartmentHistory</code> хранит, в каких отделах работал сотрудник. <code>EndDate IS NULL</code> значит, что он работает в отделе сейчас.</li>
@@ -229,19 +274,25 @@ ORDER BY d.Name;                                       -- по алфавиту<
   <li><code>Rate</code> — почасовая ставка, в базе она играет роль зарплаты.</li>
 </ul>
 <div class="note"><b>Возможный вопрос:</b> <code>AVG(eph.Rate)</code> усредняет всю историю ставок, а не только текущие. Точнее брать последнюю ставку каждого сотрудника, например так:
-<pre>-- Вариант: учитываем только последнюю ставку каждого сотрудника
-SELECT d.Name AS DepartmentName,                -- название отдела
-       COUNT(*) AS EmployeeCount,               -- теперь одна строка = один сотрудник
-       AVG(cur.Rate) AS AverageRate             -- среднее по текущим ставкам
+<pre><span class="c">-- Вариант: среднее только по текущим ставкам (последняя запись для каждого сотрудника).</span>
+
+SELECT d.Name        AS DepartmentName,
+       COUNT(*)      AS EmployeeCount,   <span class="c">-- дублей нет: на сотрудника ровно одна строка</span>
+       AVG(cur.Rate) AS AverageRate
 FROM HumanResources.Department d
--- только текущие сотрудники отдела (условие прямо в ON)
+
+<span class="c">-- Условие «работает сейчас» перенесено в ON — для INNER JOIN это равносильно WHERE.</span>
 JOIN HumanResources.EmployeeDepartmentHistory edh
-     ON d.DepartmentID = edh.DepartmentID AND edh.EndDate IS NULL
--- для каждого сотрудника берём одну, самую свежую ставку
+     ON d.DepartmentID = edh.DepartmentID
+    AND edh.EndDate IS NULL
+
+<span class="c">-- CROSS APPLY выполняет подзапрос для каждой строки слева.</span>
+<span class="c">-- Подзапрос берёт ставки этого сотрудника и оставляет одну — самую позднюю.</span>
 CROSS APPLY (SELECT TOP 1 eph.Rate
              FROM HumanResources.EmployeePayHistory eph
-             WHERE eph.BusinessEntityID = edh.BusinessEntityID  -- ставки этого сотрудника
-             ORDER BY eph.RateChangeDate DESC) cur              -- новая ставка первой
+             WHERE eph.BusinessEntityID = edh.BusinessEntityID
+             ORDER BY eph.RateChangeDate DESC) cur
+
 GROUP BY d.Name
 ORDER BY d.Name;</pre></div>
 </div>
@@ -250,16 +301,24 @@ ORDER BY d.Name;</pre></div>
 <h3>Задание 5. Средний рейтинг товаров</h3>
 <p class="cond">Вывести название продукта, средний рейтинг и количество отзывов. Показать только продукты с рейтингом выше 3.</p>
 <div class="tags"><span class="tag">GROUP BY</span><span class="tag">HAVING</span></div>
-<pre>-- Задание 5: средний рейтинг товаров выше 3
-SELECT p.Name AS ProductName,                   -- название товара
-       AVG(pr.Rating) AS AverageRating,         -- средняя оценка (целое, дробь отбрасывается)
-       COUNT(pr.ProductReviewID) AS ReviewCount -- сколько отзывов
-FROM Production.Product p                       -- товары
--- оставляем только товары, у которых есть отзывы
-INNER JOIN Production.ProductReview pr ON p.ProductID = pr.ProductID
-GROUP BY p.Name                                 -- одна группа = один товар
-HAVING AVG(pr.Rating) &gt; 3                    -- фильтр по агрегату: только после группировки
-ORDER BY AverageRating DESC;                    -- лучшие товары сверху</pre>
+<pre><span class="c">-- Задание 5. Товары со средним рейтингом выше 3.</span>
+
+SELECT p.Name                    AS ProductName,
+       AVG(pr.Rating)            AS AverageRating,   <span class="c">-- целое: дробная часть отбрасывается</span>
+       COUNT(pr.ProductReviewID) AS ReviewCount      <span class="c">-- количество отзывов</span>
+FROM Production.Product p
+
+<span class="c">-- INNER JOIN: товары без отзывов отпадут сразу — для них нечего усреднять.</span>
+INNER JOIN Production.ProductReview pr
+        ON p.ProductID = pr.ProductID
+
+GROUP BY p.Name
+
+<span class="c">-- Условие на агрегат пишется в HAVING: он работает после GROUP BY.</span>
+<span class="c">-- В WHERE такое условие написать нельзя — там групп ещё нет.</span>
+HAVING AVG(pr.Rating) &gt; 3
+
+ORDER BY AverageRating DESC;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Отзывы группируются по товару, для каждого считаются средняя оценка и число отзывов.</li>
@@ -273,15 +332,22 @@ ORDER BY AverageRating DESC;                    -- лучшие товары с�
 <h3>Задание 6. История изменения цен</h3>
 <p class="cond">С помощью FULL OUTER JOIN показать полную историю цен: ProductID, Name, текущий ListPrice, исторический ListPrice и даты.</p>
 <div class="tags"><span class="tag">FULL OUTER JOIN</span><span class="tag">NULL</span></div>
-<pre>-- Задание 6: история изменения цен
-SELECT p.ProductID, p.Name,                     -- код и название товара
-       p.ListPrice AS CurrentListPrice,         -- текущая цена из Product
-       h.ListPrice AS HistoricalListPrice,      -- прошлая цена из истории
-       h.StartDate, h.EndDate                   -- период действия этой цены (EndDate NULL = действует сейчас)
-FROM Production.Product p                       -- товары
--- все строки из обеих таблиц; где пары нет — NULL
-FULL OUTER JOIN Production.ProductListPriceHistory h ON p.ProductID = h.ProductID
-ORDER BY p.ProductID, h.StartDate;              -- по товару, внутри — по дате</pre>
+<pre><span class="c">-- Задание 6. Текущая цена товара рядом со всей историей его цен.</span>
+
+SELECT p.ProductID, p.Name,
+       p.ListPrice AS CurrentListPrice,     <span class="c">-- цена сейчас (из Product)</span>
+       h.ListPrice AS HistoricalListPrice,  <span class="c">-- цена в прошлом периоде (из истории)</span>
+       h.StartDate, h.EndDate               <span class="c">-- период действия; EndDate = NULL — цена действует сейчас</span>
+FROM Production.Product p
+
+<span class="c">-- FULL OUTER JOIN сохраняет строки обеих таблиц:</span>
+<span class="c">--   товар без истории → столбцы h.* будут NULL;</span>
+<span class="c">--   запись истории без товара → столбцы p.* будут NULL (здесь таких нет из-за внешнего ключа).</span>
+FULL OUTER JOIN Production.ProductListPriceHistory h
+             ON p.ProductID = h.ProductID
+
+<span class="c">-- Сначала по товару, внутри товара — по дате: история читается по порядку.</span>
+ORDER BY p.ProductID, h.StartDate;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li><code>FULL OUTER JOIN</code> берёт все строки из обеих таблиц. У товаров без истории цен в столбцах <code>h.*</code> будет <code>NULL</code>.</li>
@@ -296,16 +362,22 @@ ORDER BY p.ProductID, h.StartDate;              -- по товару, внутр
 <h3>Задание 7. Клиенты и их заказы</h3>
 <p class="cond">Вывести имя клиента, номер заказа и дату заказа. Отсортировать по дате по убыванию.</p>
 <div class="tags"><span class="tag">INNER JOIN</span><span class="tag">конкатенация</span><span class="tag">ORDER BY DESC</span></div>
-<pre>-- Задание 7: клиенты и их заказы
-SELECT p.FirstName + ' ' + p.LastName AS CustomerName,  -- имя и фамилия в одну строку
-       soh.SalesOrderID,                                -- номер заказа
-       soh.OrderDate                                    -- дата заказа
-FROM Sales.Customer c                                   -- клиенты
--- клиент → человек (имя); магазины без PersonID сюда не попадут
-INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
--- клиент → его заказы
-INNER JOIN Sales.SalesOrderHeader soh ON c.CustomerID = soh.CustomerID
-ORDER BY soh.OrderDate DESC;                            -- сначала самые новые заказы</pre>
+<pre><span class="c">-- Задание 7. Клиенты и их заказы, новые сверху.</span>
+
+SELECT p.FirstName + ' ' + p.LastName AS CustomerName,  <span class="c">-- склейка; если часть NULL, всё будет NULL</span>
+       soh.SalesOrderID,                                <span class="c">-- номер заказа</span>
+       soh.OrderDate                                    <span class="c">-- дата заказа</span>
+FROM Sales.Customer c
+
+<span class="c">-- Имя берём из Person; клиенты-магазины (PersonID = NULL) отсекаются.</span>
+INNER JOIN Person.Person p
+        ON c.PersonID = p.BusinessEntityID
+
+<span class="c">-- Заказы клиента. Клиент с пятью заказами даст пять строк.</span>
+INNER JOIN Sales.SalesOrderHeader soh
+        ON c.CustomerID = soh.CustomerID
+
+ORDER BY soh.OrderDate DESC;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Имя склеивается оператором <code>+</code>. Если одна из частей <code>NULL</code>, весь результат будет <code>NULL</code>. Безопаснее функция <code>CONCAT(...)</code>.</li>
@@ -318,18 +390,25 @@ ORDER BY soh.OrderDate DESC;                            -- сначала сам
 <h3>Задание 8. Продажи по категориям товаров</h3>
 <p class="cond">Вывести название категории и общую стоимость заказов по ней. Использовать GROUP BY и сортировку по убыванию.</p>
 <div class="tags"><span class="tag">LEFT JOIN ×3</span><span class="tag">SUM</span><span class="tag">COALESCE</span></div>
-<pre>-- Задание 8: продажи по категориям товаров
-SELECT pc.Name AS CategoryName,                        -- название категории
-       COALESCE(SUM(sod.LineTotal), 0) AS TotalSales   -- сумма продаж; NULL → 0
-FROM Production.ProductCategory pc                     -- все категории
--- категория → её подкатегории (LEFT: категория остаётся, даже если пусто)
-LEFT JOIN Production.ProductSubcategory ps ON pc.ProductCategoryID = ps.ProductCategoryID
--- подкатегория → товары
-LEFT JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
--- товар → строки заказов с этим товаром
-LEFT JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
-GROUP BY pc.Name                                       -- одна группа = одна категория
-ORDER BY TotalSales DESC;                              -- самая доходная категория сверху</pre>
+<pre><span class="c">-- Задание 8. Сумма продаж по каждой категории товаров.</span>
+<span class="c">-- Цепочка: категория → подкатегория → товар → строки заказов.</span>
+
+SELECT pc.Name                         AS CategoryName,
+       <span class="c">-- Если у категории нет продаж, SUM вернёт NULL; COALESCE подставит 0.</span>
+       COALESCE(SUM(sod.LineTotal), 0) AS TotalSales     <span class="c">-- LineTotal = цена × количество − скидка</span>
+FROM Production.ProductCategory pc
+
+<span class="c">-- Везде LEFT JOIN: категория должна остаться в отчёте,</span>
+<span class="c">-- даже если на каком-то шаге цепочки для неё ничего не найдено.</span>
+LEFT JOIN Production.ProductSubcategory ps
+       ON pc.ProductCategoryID = ps.ProductCategoryID
+LEFT JOIN Production.Product p
+       ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+LEFT JOIN Sales.SalesOrderDetail sod
+       ON p.ProductID = sod.ProductID
+
+GROUP BY pc.Name
+ORDER BY TotalSales DESC;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Цепочка: категория → подкатегория → товар → строки заказов.</li>
@@ -345,15 +424,20 @@ ORDER BY TotalSales DESC;                              -- самая доход�
 <h3>Задание 9. Клиенты с заказами выше среднего</h3>
 <p class="cond">Вывести имена клиентов, у которых есть заказы на сумму выше средней. Среднее считается вложенным запросом.</p>
 <div class="tags"><span class="tag">скалярный подзапрос</span><span class="tag">DISTINCT</span></div>
-<pre>-- Задание 9: клиенты с заказами выше среднего
-SELECT DISTINCT p.FirstName + ' ' + p.LastName AS CustomerName  -- имя без повторов
-FROM Sales.Customer c                                   -- клиенты
--- клиент → человек (имя)
-INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
--- клиент → его заказы
-INNER JOIN Sales.SalesOrderHeader soh ON c.CustomerID = soh.CustomerID
-WHERE soh.TotalDue &gt; (SELECT AVG(TotalDue)            -- скалярный подзапрос: одно число,
-                      FROM Sales.SalesOrderHeader);    -- средняя сумма всех заказов</pre>
+<pre><span class="c">-- Задание 9. Клиенты, у которых есть хотя бы один заказ дороже среднего.</span>
+
+<span class="c">-- DISTINCT: клиент с несколькими крупными заказами появится один раз.</span>
+SELECT DISTINCT p.FirstName + ' ' + p.LastName AS CustomerName
+FROM Sales.Customer c
+INNER JOIN Person.Person p
+        ON c.PersonID = p.BusinessEntityID
+INNER JOIN Sales.SalesOrderHeader soh
+        ON c.CustomerID = soh.CustomerID
+
+<span class="c">-- Подзапрос в скобках скалярный (возвращает одно число) и некоррелированный</span>
+<span class="c">-- (не зависит от внешнего запроса): средняя сумма считается один раз по всем заказам.</span>
+WHERE soh.TotalDue &gt; (SELECT AVG(TotalDue)
+                      FROM Sales.SalesOrderHeader);</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Подзапрос в скобках выполняется один раз и возвращает одно число: среднюю сумму по всем заказам. Такой подзапрос называется <b>скалярным</b>.</li>
@@ -368,27 +452,38 @@ WHERE soh.TotalDue &gt; (SELECT AVG(TotalDue)            -- скалярный �
 <h3>Задание 10. Самый продаваемый товар в каждой категории</h3>
 <p class="cond">Для каждой категории найти товар с максимальным количеством проданных единиц. Вывести категорию, товар и количество.</p>
 <div class="tags"><span class="tag">CTE (WITH)</span><span class="tag">ROW_NUMBER</span><span class="tag">PARTITION BY</span></div>
-<pre>-- Задание 10: самый продаваемый товар в каждой категории
-WITH ProductSales AS (                          -- шаг 1: продажи по каждому товару
-    SELECT pc.Name AS CategoryName,             -- категория
-           p.Name AS ProductName,               -- товар
-           SUM(sod.OrderQty) AS TotalQty        -- сколько штук продано
+<pre><span class="c">-- Задание 10. Самый продаваемый (по штукам) товар в каждой категории.</span>
+<span class="c">-- Решение в три шага через CTE.</span>
+
+<span class="c">-- Шаг 1. Сколько штук каждого товара продано, с указанием его категории.</span>
+WITH ProductSales AS (
+    SELECT pc.Name           AS CategoryName,
+           p.Name            AS ProductName,
+           SUM(sod.OrderQty) AS TotalQty
     FROM Production.ProductCategory pc
-    -- категория → подкатегория → товар → строки заказов
-    INNER JOIN Production.ProductSubcategory ps ON pc.ProductCategoryID = ps.ProductCategoryID
-    INNER JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
-    INNER JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
-    GROUP BY pc.Name, p.Name                    -- одна группа = товар в своей категории
+    INNER JOIN Production.ProductSubcategory ps
+            ON pc.ProductCategoryID = ps.ProductCategoryID
+    INNER JOIN Production.Product p
+            ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+    INNER JOIN Sales.SalesOrderDetail sod
+            ON p.ProductID = sod.ProductID
+    GROUP BY pc.Name, p.Name
 ),
-Ranked AS (                                     -- шаг 2: нумеруем товары внутри категории
+
+<span class="c">-- Шаг 2. Нумеруем товары внутри каждой категории: 1 — продано больше всех.</span>
+<span class="c">-- PARTITION BY начинает нумерацию заново для каждой категории.</span>
+Ranked AS (
     SELECT CategoryName, ProductName, TotalQty,
-           ROW_NUMBER() OVER (PARTITION BY CategoryName      -- отдельная нумерация на категорию
-                              ORDER BY TotalQty DESC) AS rn  -- 1 = больше всех продано
+           ROW_NUMBER() OVER (PARTITION BY CategoryName
+                              ORDER BY TotalQty DESC) AS rn
     FROM ProductSales
 )
-SELECT CategoryName, ProductName, TotalQty      -- шаг 3: итоговый вывод
+
+<span class="c">-- Шаг 3. Оставляем первые места. Фильтровать по rn можно только здесь:</span>
+<span class="c">-- оконная функция вычисляется после WHERE того же уровня.</span>
+SELECT CategoryName, ProductName, TotalQty
 FROM Ranked
-WHERE rn = 1;                                   -- только лидер каждой категории</pre>
+WHERE rn = 1;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li><b>Шаг 1 (<code>ProductSales</code>):</b> считает, сколько единиц каждого товара продано, с указанием категории.</li>
@@ -397,17 +492,25 @@ WHERE rn = 1;                                   -- только лидер ка�
   <li>Фильтровать по <code>rn</code> на том же уровне, где он вычисляется, нельзя: оконные функции считаются после <code>WHERE</code>. Поэтому нужен отдельный шаг, CTE.</li>
 </ul>
 <div class="note"><b>Возможный вопрос:</b> условие просит вложенные запросы и <code>TOP ... DESC</code>, а в решении CTE. Вот альтернатива с подзапросом и <code>TOP 1</code>:
-<pre>-- Вариант: коррелированный подзапрос с TOP 1
+<pre><span class="c">-- Вариант без CTE: для каждой категории подзапрос с TOP 1.</span>
+
 SELECT pc.Name AS CategoryName, t.ProductName, t.TotalQty
-FROM Production.ProductCategory pc              -- перебираем категории
-CROSS APPLY (                                   -- для каждой категории выполняем подзапрос
-    SELECT TOP 1 p.Name AS ProductName, SUM(sod.OrderQty) AS TotalQty  -- один лучший товар
+FROM Production.ProductCategory pc
+
+<span class="c">-- CROSS APPLY выполняет подзапрос отдельно для каждой категории.</span>
+CROSS APPLY (
+    SELECT TOP 1                                 <span class="c">-- только лидер</span>
+           p.Name            AS ProductName,
+           SUM(sod.OrderQty) AS TotalQty
     FROM Production.ProductSubcategory ps
-    JOIN Production.Product p ON ps.ProductSubcategoryID = p.ProductSubcategoryID
-    JOIN Sales.SalesOrderDetail sod ON p.ProductID = sod.ProductID
-    WHERE ps.ProductCategoryID = pc.ProductCategoryID  -- связь с текущей категорией
-    GROUP BY p.Name                             -- продажи по товару
-    ORDER BY SUM(sod.OrderQty) DESC             -- больше всех продано — первым
+    JOIN Production.Product p
+      ON ps.ProductSubcategoryID = p.ProductSubcategoryID
+    JOIN Sales.SalesOrderDetail sod
+      ON p.ProductID = sod.ProductID
+    <span class="c">-- Ссылка на pc из внешнего запроса — это и делает подзапрос коррелированным.</span>
+    WHERE ps.ProductCategoryID = pc.ProductCategoryID
+    GROUP BY p.Name
+    ORDER BY SUM(sod.OrderQty) DESC              <span class="c">-- самый продаваемый первым</span>
 ) t;</pre>
 Здесь подзапрос коррелированный: он выполняется для каждой категории отдельно (условие <code>WHERE ps.ProductCategoryID = pc.ProductCategoryID</code>).<br><br>
 Ещё один нюанс: если у двух товаров одинаковое количество продаж, <code>ROW_NUMBER</code> оставит только один. <code>RANK()</code> вернул бы оба.</div>
@@ -417,20 +520,27 @@ CROSS APPLY (                                   -- для каждой кате�
 <h3>Задание 11. Клиенты с одинаковыми адресами</h3>
 <p class="cond">Найти клиентов с одинаковыми адресами. Вывести имена, общий адрес и количество клиентов. Использовать GROUP BY, HAVING и STRING_AGG.</p>
 <div class="tags"><span class="tag">STRING_AGG</span><span class="tag">HAVING</span><span class="tag">COUNT DISTINCT</span></div>
-<pre>-- Задание 11: клиенты с одинаковыми адресами
-SELECT a.AddressLine1 + ', ' + a.City AS FullAddress,           -- адрес одной строкой
-       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ') AS Customers,  -- имена через запятую
-       COUNT(DISTINCT c.CustomerID) AS CustomerCount             -- сколько клиентов по адресу
-FROM Sales.Customer c                                            -- клиенты
--- клиент → человек (имя)
-INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
--- человек → связь с адресами
-INNER JOIN Person.BusinessEntityAddress bea ON p.BusinessEntityID = bea.BusinessEntityID
--- связь → сам адрес
-INNER JOIN Person.Address a ON bea.AddressID = a.AddressID
-GROUP BY a.AddressLine1, a.City                                  -- одна группа = один адрес
-HAVING COUNT(DISTINCT c.CustomerID) &gt; 1                       -- адреса, где больше одного клиента
-ORDER BY CustomerCount DESC;                                     -- самые «населённые» сверху</pre>
+<pre><span class="c">-- Задание 11. Адреса, по которым зарегистрировано больше одного клиента.</span>
+
+SELECT a.AddressLine1 + ', ' + a.City                    AS FullAddress,
+       <span class="c">-- Имена всех клиентов группы в одной строке через запятую (SQL Server 2017+).</span>
+       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ')  AS Customers,
+       COUNT(DISTINCT c.CustomerID)                      AS CustomerCount
+FROM Sales.Customer c
+INNER JOIN Person.Person p
+        ON c.PersonID = p.BusinessEntityID
+INNER JOIN Person.BusinessEntityAddress bea
+        ON p.BusinessEntityID = bea.BusinessEntityID
+INNER JOIN Person.Address a
+        ON bea.AddressID = a.AddressID
+
+<span class="c">-- Одинаковым считаем адрес с совпадающими улицей и городом.</span>
+GROUP BY a.AddressLine1, a.City
+
+<span class="c">-- Оставляем только адреса, где больше одного разного клиента.</span>
+HAVING COUNT(DISTINCT c.CustomerID) &gt; 1
+
+ORDER BY CustomerCount DESC;</pre>
 <p class="label">Как это работает</p>
 <ul>
   <li>Клиенты группируются по адресу (улица + город).</li>
@@ -438,27 +548,34 @@ ORDER BY CustomerCount DESC;                                     -- самые �
   <li><code>STRING_AGG</code> склеивает имена клиентов группы в одну строку через запятую. Функция есть только в SQL Server 2017 и новее. На более старых версиях использовали <code>FOR XML PATH</code>.</li>
 </ul>
 <div class="note"><b>Возможный вопрос:</b> условие просит «множественные вложенные SELECT», а в решении их нет. Вариант с подзапросом: сначала найти повторяющиеся адреса, потом присоединить к ним клиентов.
-<pre>-- Вариант: сначала подзапросом находим повторяющиеся адреса
-SELECT dup.FullAddress,                                 -- адрес
-       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ') AS Customers,  -- имена через запятую
-       dup.CustomerCount                                -- число клиентов (из подзапроса)
-FROM (SELECT a.AddressLine1, a.City,                    -- подзапрос dup: адреса-дубли
+<pre><span class="c">-- Вариант с подзапросом: сначала находим адреса-дубли, затем присоединяем к ним клиентов.</span>
+
+SELECT dup.FullAddress,
+       STRING_AGG(p.FirstName + ' ' + p.LastName, ', ') AS Customers,
+       dup.CustomerCount
+
+<span class="c">-- Подзапрос dup: адреса, по которым больше одного клиента, и число клиентов.</span>
+FROM (SELECT a.AddressLine1, a.City,
              a.AddressLine1 + ', ' + a.City AS FullAddress,
-             COUNT(DISTINCT c.CustomerID) AS CustomerCount
+             COUNT(DISTINCT c.CustomerID)   AS CustomerCount
       FROM Sales.Customer c
       JOIN Person.BusinessEntityAddress bea ON c.PersonID = bea.BusinessEntityID
-      JOIN Person.Address a ON bea.AddressID = a.AddressID
+      JOIN Person.Address a                 ON bea.AddressID = a.AddressID
       GROUP BY a.AddressLine1, a.City
-      HAVING COUNT(DISTINCT c.CustomerID) &gt; 1) dup   -- только адреса с 2+ клиентами
--- находим все записи Address с таким же адресом
-JOIN Person.Address a2 ON a2.AddressLine1 = dup.AddressLine1 AND a2.City = dup.City
--- адрес → кто к нему привязан
+      HAVING COUNT(DISTINCT c.CustomerID) &gt; 1) dup
+
+<span class="c">-- Все записи Address с таким же адресом (их может быть несколько с разными AddressID).</span>
+JOIN Person.Address a2
+  ON a2.AddressLine1 = dup.AddressLine1 AND a2.City = dup.City
+<span class="c">-- Кто привязан к этим адресам.</span>
 JOIN Person.BusinessEntityAddress bea2 ON a2.AddressID = bea2.AddressID
--- → имя человека
-JOIN Person.Person p ON bea2.BusinessEntityID = p.BusinessEntityID
--- → оставляем только тех, кто является клиентом
-JOIN Sales.Customer c2 ON c2.PersonID = p.BusinessEntityID
-GROUP BY dup.FullAddress, dup.CustomerCount             -- одна строка на адрес
+<span class="c">-- Имена этих людей.</span>
+JOIN Person.Person p                   ON bea2.BusinessEntityID = p.BusinessEntityID
+<span class="c">-- Только те из них, кто является клиентом.</span>
+JOIN Sales.Customer c2                 ON c2.PersonID = p.BusinessEntityID
+
+<span class="c">-- Одна строка на адрес; CustomerCount уже посчитан в dup.</span>
+GROUP BY dup.FullAddress, dup.CustomerCount
 ORDER BY dup.CustomerCount DESC;</pre></div>
 </div>
 
