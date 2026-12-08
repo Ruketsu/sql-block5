@@ -85,55 +85,50 @@
 
 <h2>Основные понятия</h2>
 <table class="concepts">
-  <tr><th>Команда</th><th>Простыми словами</th><th>Пример</th></tr>
-  <tr><th colspan="3" class="sec">Самое базовое: из чего состоит любой запрос</th></tr>
-  <tr><td><code>SELECT</code></td><td>«Покажи мне…». После него перечисляют, какие столбцы вывести. Звёздочка <code>*</code> значит «все столбцы».</td><td><code>SELECT Name, City</code></td></tr>
-  <tr><td><code>FROM</code></td><td>«…из такой-то таблицы». Говорит, откуда брать данные.</td><td><code>FROM Sales.Customer</code></td></tr>
-  <tr><td><code>Схема.Таблица</code></td><td>Таблицы разложены по «папкам» (схемам). <code>Sales.Customer</code> — таблица Customer из папки Sales.</td><td><code>Person.Person</code></td></tr>
-  <tr><td><code>AS</code></td><td>Даёт другое имя. Для столбца — красивый заголовок в результате. Для таблицы — короткая кличка, чтобы не писать длинное название каждый раз. Слово AS у таблицы можно не писать.</td><td><code>st.Name AS TerritoryName<br>FROM Sales.SalesTerritory st</code></td></tr>
-  <tr><td><code>st.Name</code></td><td>Точка значит «чей». <code>st.Name</code> — столбец Name из таблицы с кличкой st. Нужно, когда в двух таблицах есть столбцы с одинаковым названием.</td><td><code>p.FirstName</code></td></tr>
-  <tr><td><code>WHERE</code></td><td>Фильтр: «оставь только строки, где…». Остальные строки выкидываются.</td><td><code>WHERE City = N'Paris'</code></td></tr>
-  <tr><td><code>ORDER BY</code></td><td>Сортировка результата. <code>ASC</code> — по возрастанию (по умолчанию), <code>DESC</code> — по убыванию (от большого к маленькому, от новых к старым).</td><td><code>ORDER BY OrderDate DESC</code></td></tr>
-  <tr><td><code>DISTINCT</code></td><td>Убирает повторы: одинаковые строки показываются один раз.</td><td><code>SELECT DISTINCT City</code></td></tr>
-  <tr><td><code>TOP n</code></td><td>Взять только первые n строк.</td><td><code>SELECT TOP 1 Name</code></td></tr>
-  <tr><td><code>;</code></td><td>Конец запроса, как точка в предложении.</td><td><code>...;</code></td></tr>
-  <tr><td><code>-- текст</code></td><td>Комментарий для человека. Всё после <code>--</code> до конца строки SQL Server пропускает.</td><td><code>-- это пояснение</code></td></tr>
-  <tr><th colspan="3" class="sec">Сравнения и значения</th></tr>
-  <tr><td><code>= &lt;&gt; &gt; &lt; &gt;= &lt;=</code></td><td>Равно, не равно, больше, меньше, больше или равно, меньше или равно.</td><td><code>TotalDue &gt; 1000</code></td></tr>
-  <tr><td><code>AND / OR</code></td><td>«И» — должны выполниться оба условия. «ИЛИ» — хватит любого одного.</td><td><code>City = N'Paris' AND Age &gt; 18</code></td></tr>
-  <tr><td><code>'текст'</code></td><td>Текст всегда пишут в одинарных кавычках. Числа — без кавычек.</td><td><code>'Home'</code></td></tr>
-  <tr><td><code>N'текст'</code></td><td>Буква N перед кавычками — «текст в Unicode». Нужна, чтобы нормально работали русские и другие нестандартные буквы.</td><td><code>N'Home'</code></td></tr>
-  <tr><td><code>NULL</code></td><td>«Пусто, значение неизвестно». Это не ноль и не пустая строка, а отсутствие значения.</td><td><code>EndDate = NULL ✗</code></td></tr>
-  <tr><td><code>IS NULL / IS NOT NULL</code></td><td>Проверка на пустоту. Через <code>= NULL</code> проверять нельзя — так всегда получится «не знаю», и строка не пройдёт фильтр.</td><td><code>WHERE EndDate IS NULL</code></td></tr>
-  <tr><td><code>+ для текста</code></td><td>Склеивает строки. Если хоть одна часть NULL, весь результат станет NULL.</td><td><code>FirstName + ' ' + LastName</code></td></tr>
-  <tr><td><code>CONCAT(...)</code></td><td>Тоже склеивает строки, но NULL считает пустым местом и не ломает результат.</td><td><code>CONCAT(FirstName, ' ', LastName)</code></td></tr>
-  <tr><td><code>COALESCE(a, b)</code></td><td>«Возьми a, а если оно пустое — возьми b». Удобно, чтобы заменить NULL на 0.</td><td><code>COALESCE(SUM(x), 0)</code></td></tr>
-  <tr><td><code>CAST(x AS тип)</code></td><td>Переделать значение в другой тип. Например, целое число в дробное.</td><td><code>CAST(Rating AS DECIMAL(4,2))</code></td></tr>
-  <tr><th colspan="3" class="sec">Соединение таблиц (JOIN)</th></tr>
-  <tr><td><code>JOIN … ON …</code></td><td>Склеивает две таблицы в одну широкую. После <code>ON</code> пишут, по какому признаку строки подходят друг к другу (обычно совпадают коды).</td><td><code>JOIN Person.Person p<br>ON c.PersonID = p.BusinessEntityID</code></td></tr>
-  <tr><td><code>INNER JOIN</code></td><td>Только пары. Строка попадёт в результат, если ей нашлась пара в другой таблице. Просто <code>JOIN</code> — это то же самое.</td><td><code>клиенты, у которых есть заказы</code></td></tr>
-  <tr><td><code>LEFT JOIN</code></td><td>Все строки из левой (первой) таблицы обязательно. Если пары справа нет — справа будут пустые NULL.</td><td><code>все категории, даже без продаж</code></td></tr>
-  <tr><td><code>FULL OUTER JOIN</code></td><td>Все строки из обеих таблиц. Где пары нет — NULL с той стороны.</td><td><code>все товары и вся история цен</code></td></tr>
-  <tr><td><code>CROSS APPLY</code></td><td>«Для каждой строки слева выполни вот этот маленький запрос». Удобно, чтобы взять, например, одну последнюю запись для каждого.</td><td><code>последняя ставка каждого сотрудника</code></td></tr>
-  <tr><td><code>ключ (ID)</code></td><td>Уникальный номер строки, как номер паспорта. По совпадению таких номеров таблицы и соединяют.</td><td><code>CustomerID, ProductID</code></td></tr>
-  <tr><th colspan="3" class="sec">Подсчёты и группы</th></tr>
-  <tr><td><code>COUNT(...)</code></td><td>Посчитать, сколько строк. <code>COUNT(*)</code> — все строки, <code>COUNT(столбец)</code> — только где значение не пустое.</td><td><code>COUNT(SalesOrderID)</code></td></tr>
-  <tr><td><code>COUNT(DISTINCT x)</code></td><td>Посчитать, сколько <i>разных</i> значений. Если один сотрудник встретился 3 раза, он посчитается 1 раз.</td><td><code>COUNT(DISTINCT CustomerID)</code></td></tr>
-  <tr><td><code>SUM / AVG</code></td><td>Сумма / среднее значение.</td><td><code>SUM(LineTotal)</code></td></tr>
-  <tr><td><code>MIN / MAX</code></td><td>Самое маленькое / самое большое значение.</td><td><code>MAX(OrderDate)</code></td></tr>
-  <tr><td><code>GROUP BY</code></td><td>Раскладывает строки по кучкам с одинаковым значением, и подсчёт идёт по каждой кучке отдельно. Например, «по каждой территории посчитай заказы».</td><td><code>GROUP BY st.Name</code></td></tr>
-  <tr><td><code>HAVING</code></td><td>Фильтр для кучек после <code>GROUP BY</code>. Отличие от WHERE: WHERE фильтрует отдельные строки <i>до</i> группировки, HAVING — готовые группы <i>после</i>, и в нём можно писать COUNT, AVG и т. д.</td><td><code>HAVING AVG(Rating) &gt; 3</code></td></tr>
-  <tr><td><code>Порядок выполнения</code></td><td>SQL читает запрос не сверху вниз, а так: сначала берёт таблицы, потом фильтрует, группирует, фильтрует группы, выбирает столбцы и в конце сортирует.</td><td><code>FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</code></td></tr>
-  <tr><th colspan="3" class="sec">Посложнее (задания 9–11)</th></tr>
-  <tr><td><code>Подзапрос (…)</code></td><td>Запрос внутри запроса, в скобках. Сначала считается он, а его результат используется во внешнем запросе.</td><td><code>WHERE TotalDue &gt; (SELECT AVG(TotalDue) FROM ...)</code></td></tr>
-  <tr><td><code>Скалярный подзапрос</code></td><td>Подзапрос, который возвращает ровно одно число. Его можно сравнивать как обычное значение.</td><td><code>(SELECT AVG(TotalDue) ...)</code></td></tr>
-  <tr><td><code>Коррелированный подзапрос</code></td><td>Подзапрос, который зависит от текущей строки внешнего запроса и поэтому выполняется заново для каждой строки.</td><td><code>WHERE ps.ProductCategoryID = pc.ProductCategoryID</code></td></tr>
-  <tr><td><code>WITH … AS (…)</code></td><td>CTE — «черновик с именем». Сначала считаешь промежуточную таблицу и называешь её, потом пользуешься ей как обычной. Нужен, чтобы разбить сложный запрос на шаги.</td><td><code>WITH ProductSales AS (SELECT ...)</code></td></tr>
-  <tr><td><code>Оконная функция … OVER (…)</code></td><td>Считает что-то по группе строк, но, в отличие от GROUP BY, не схлопывает строки — каждая остаётся на месте и получает своё значение.</td><td><code>ROW_NUMBER() OVER (...)</code></td></tr>
-  <tr><td><code>ROW_NUMBER()</code></td><td>Нумерует строки: 1, 2, 3… Даже при одинаковых значениях номера разные.</td><td><code>ROW_NUMBER() OVER (ORDER BY TotalQty DESC)</code></td></tr>
-  <tr><td><code>PARTITION BY</code></td><td>Внутри OVER: «начинай нумерацию заново для каждой группы». Например, своя нумерация в каждой категории.</td><td><code>OVER (PARTITION BY CategoryName ...)</code></td></tr>
-  <tr><td><code>RANK()</code></td><td>Как ROW_NUMBER, но одинаковым значениям даёт одинаковый номер (1, 1, 3…).</td><td><code>RANK() OVER (...)</code></td></tr>
-  <tr><td><code>STRING_AGG(x, ', ')</code></td><td>Склеивает значения из группы в одну строку через разделитель: «Иван, Пётр, Анна». Есть с SQL Server 2017.</td><td><code>STRING_AGG(FirstName, ', ')</code></td></tr>
+  <tr><th>Конструкция</th><th>Что делает</th><th>Пример</th></tr>
+  <tr><th colspan="3" class="sec">Основа запроса</th></tr>
+  <tr><td><code>SELECT</code></td><td>Перечисляет столбцы, которые нужно вывести. <code>*</code> — все столбцы.</td><td><code>SELECT Name, City</code></td></tr>
+  <tr><td><code>FROM</code></td><td>Таблица, из которой берутся данные.</td><td><code>FROM Sales.Customer</code></td></tr>
+  <tr><td><code>Схема.Таблица</code></td><td>Полное имя таблицы: схема (группа таблиц) и имя таблицы.</td><td><code>Person.Person</code></td></tr>
+  <tr><td><code>AS</code></td><td>Псевдоним. Для столбца задаёт заголовок в результате, для таблицы — короткое имя, по которому к ней обращаются в запросе. У таблиц <code>AS</code> обычно опускают.</td><td><code>st.Name AS TerritoryName<br>FROM Sales.SalesTerritory st</code></td></tr>
+  <tr><td><code>псевдоним.Столбец</code></td><td>Указывает, из какой таблицы столбец. Обязательно, если столбец с таким именем есть в нескольких таблицах.</td><td><code>p.FirstName</code></td></tr>
+  <tr><td><code>WHERE</code></td><td>Отбирает строки по условию.</td><td><code>WHERE City = N'Paris'</code></td></tr>
+  <tr><td><code>ORDER BY</code></td><td>Сортирует результат: <code>ASC</code> — по возрастанию (по умолчанию), <code>DESC</code> — по убыванию.</td><td><code>ORDER BY OrderDate DESC</code></td></tr>
+  <tr><td><code>DISTINCT</code></td><td>Убирает повторяющиеся строки из результата.</td><td><code>SELECT DISTINCT City</code></td></tr>
+  <tr><td><code>TOP n</code></td><td>Возвращает только первые n строк (обычно вместе с <code>ORDER BY</code>).</td><td><code>SELECT TOP 1 Name</code></td></tr>
+  <tr><td><code>-- текст</code></td><td>Однострочный комментарий, при выполнении игнорируется.</td><td><code>-- пояснение</code></td></tr>
+  <tr><th colspan="3" class="sec">Условия и значения</th></tr>
+  <tr><td><code>= &lt;&gt; &gt; &lt; &gt;= &lt;=</code></td><td>Операторы сравнения: равно, не равно, больше, меньше, больше или равно, меньше или равно.</td><td><code>TotalDue &gt; 1000</code></td></tr>
+  <tr><td><code>AND / OR</code></td><td>Объединяют условия: <code>AND</code> — должны выполниться оба, <code>OR</code> — хотя бы одно.</td><td><code>City = N'Paris' AND Age &gt; 18</code></td></tr>
+  <tr><td><code>N'текст'</code></td><td>Строковый литерал в Unicode (тип <code>nvarchar</code>). Без <code>N</code> символы вне кодовой страницы, например кириллица, могут испортиться.</td><td><code>N'Home'</code></td></tr>
+  <tr><td><code>NULL</code></td><td>Отсутствие значения. Не равно ни нулю, ни пустой строке.</td><td><code>EndDate</code></td></tr>
+  <tr><td><code>IS NULL / IS NOT NULL</code></td><td>Проверка на <code>NULL</code>. Сравнение <code>= NULL</code> не работает: его результат — «неизвестно», и строка не проходит фильтр.</td><td><code>WHERE EndDate IS NULL</code></td></tr>
+  <tr><td><code>+ / CONCAT</code></td><td>Склеивают строки. С <code>+</code> результат станет <code>NULL</code>, если любая часть <code>NULL</code>; <code>CONCAT</code> считает <code>NULL</code> пустой строкой.</td><td><code>CONCAT(FirstName, ' ', LastName)</code></td></tr>
+  <tr><td><code>COALESCE(a, b, …)</code></td><td>Возвращает первое значение, которое не <code>NULL</code>. Часто используется, чтобы заменить <code>NULL</code> на 0.</td><td><code>COALESCE(SUM(x), 0)</code></td></tr>
+  <tr><td><code>CAST(x AS тип)</code></td><td>Преобразует значение в другой тип данных.</td><td><code>CAST(Rating AS DECIMAL(4,2))</code></td></tr>
+  <tr><th colspan="3" class="sec">Соединения таблиц</th></tr>
+  <tr><td><code>JOIN … ON</code></td><td>Соединяет две таблицы. В <code>ON</code> задаётся условие, по которому строки сопоставляются, обычно равенство ключей.</td><td><code>JOIN Person.Person p<br>ON c.PersonID = p.BusinessEntityID</code></td></tr>
+  <tr><td><code>INNER JOIN</code></td><td>Оставляет только строки, у которых нашлась пара в обеих таблицах. Просто <code>JOIN</code> — то же самое.</td><td><code>клиенты, у которых есть заказы</code></td></tr>
+  <tr><td><code>LEFT JOIN</code></td><td>Все строки левой таблицы. Если пары справа нет, правые столбцы будут <code>NULL</code>.</td><td><code>все категории, даже без продаж</code></td></tr>
+  <tr><td><code>FULL OUTER JOIN</code></td><td>Все строки обеих таблиц. Где пары нет, недостающая сторона заполняется <code>NULL</code>.</td><td><code>все товары и вся история цен</code></td></tr>
+  <tr><td><code>CROSS APPLY</code></td><td>Выполняет подзапрос для каждой строки левой таблицы и присоединяет его результат. Удобно для «последней записи» или «топ-1 в группе».</td><td><code>последняя ставка каждого сотрудника</code></td></tr>
+  <tr><td><code>Первичный / внешний ключ</code></td><td>Первичный ключ однозначно определяет строку таблицы. Внешний ключ — столбец, который ссылается на первичный ключ другой таблицы. По ним и соединяют таблицы.</td><td><code>CustomerID, ProductID</code></td></tr>
+  <tr><th colspan="3" class="sec">Агрегаты и группировка</th></tr>
+  <tr><td><code>COUNT</code></td><td><code>COUNT(*)</code> считает все строки, <code>COUNT(столбец)</code> — только строки, где значение не <code>NULL</code>.</td><td><code>COUNT(SalesOrderID)</code></td></tr>
+  <tr><td><code>COUNT(DISTINCT x)</code></td><td>Считает количество уникальных значений.</td><td><code>COUNT(DISTINCT CustomerID)</code></td></tr>
+  <tr><td><code>SUM / AVG / MIN / MAX</code></td><td>Сумма, среднее, минимум, максимум.</td><td><code>SUM(LineTotal)</code></td></tr>
+  <tr><td><code>GROUP BY</code></td><td>Группирует строки с одинаковыми значениями указанных столбцов. Агрегаты считаются по каждой группе отдельно.</td><td><code>GROUP BY st.Name</code></td></tr>
+  <tr><td><code>HAVING</code></td><td>Фильтрует группы после <code>GROUP BY</code> и может использовать агрегаты. <code>WHERE</code> фильтрует строки до группировки и агрегаты использовать не может.</td><td><code>HAVING AVG(Rating) &gt; 3</code></td></tr>
+  <tr><td><code>Порядок выполнения</code></td><td>Логический порядок обработки запроса отличается от порядка записи.</td><td><code>FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY</code></td></tr>
+  <tr><th colspan="3" class="sec">Подзапросы, CTE, оконные функции</th></tr>
+  <tr><td><code>Подзапрос</code></td><td><code>SELECT</code> внутри другого запроса, в скобках. Его результат используется внешним запросом.</td><td><code>WHERE TotalDue &gt; (SELECT AVG(TotalDue) FROM ...)</code></td></tr>
+  <tr><td><code>Скалярный подзапрос</code></td><td>Подзапрос, который возвращает одно значение.</td><td><code>(SELECT AVG(TotalDue) ...)</code></td></tr>
+  <tr><td><code>Коррелированный подзапрос</code></td><td>Подзапрос, который ссылается на столбцы внешнего запроса и поэтому вычисляется для каждой его строки.</td><td><code>WHERE ps.ProductCategoryID = pc.ProductCategoryID</code></td></tr>
+  <tr><td><code>WITH … AS (…)</code></td><td>CTE — именованный промежуточный результат. Позволяет разбить сложный запрос на последовательные шаги.</td><td><code>WITH ProductSales AS (SELECT ...)</code></td></tr>
+  <tr><td><code>… OVER (…)</code></td><td>Оконная функция: считает значение по набору строк, но, в отличие от <code>GROUP BY</code>, не схлопывает строки.</td><td><code>ROW_NUMBER() OVER (...)</code></td></tr>
+  <tr><td><code>PARTITION BY</code></td><td>Внутри <code>OVER</code>: делит строки на группы, и функция считается в каждой группе отдельно.</td><td><code>OVER (PARTITION BY CategoryName ...)</code></td></tr>
+  <tr><td><code>ROW_NUMBER() / RANK()</code></td><td>Нумеруют строки в заданном порядке. При равных значениях <code>ROW_NUMBER</code> всё равно даёт разные номера, <code>RANK</code> — одинаковые (1, 1, 3).</td><td><code>ROW_NUMBER() OVER (ORDER BY TotalQty DESC)</code></td></tr>
+  <tr><td><code>STRING_AGG(x, ', ')</code></td><td>Склеивает значения группы в одну строку через разделитель. Доступна с SQL Server 2017.</td><td><code>STRING_AGG(FirstName, ', ')</code></td></tr>
 </table>
 
 <h2>Задания средней сложности</h2>
